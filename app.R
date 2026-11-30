@@ -5,65 +5,71 @@ course_choices <- setNames(
   paste0(courses$course_name, " (", courses$distance_km, " km, ", courses$elevation_m, "m)")
 )
 
-ui <- page_sidebar(
-  title = "Zwift Race Setup Optimizer",
+ui <- page_fluid(
   theme = bs_theme(bootswatch = "flatly", primary = "#fc6719"),
   
-  # Mobile CSS fixes: prevent iOS zoom on inputs & tighten mobile padding
   tags$head(
     tags$meta(name = "viewport", content = "width=device-width, initial-scale=1"),
     tags$style(HTML("
       input, select, .selectize-input { font-size: 16px !important; }
       @media (max-width: 768px) {
-        .bslib-sidebar-layout > .main { padding: 10px !important; }
+        .container-fluid { padding-left: 10px !important; padding-right: 10px !important; }
         table { font-size: 13px; }
         h5 { font-size: 1.05rem; }
       }
     "))
   ),
   
-  # Keep sidebar visible on mobile so Course/Weight/FTP aren't hidden in a drawer
-  sidebar = sidebar(
-    width = 320,
-    open = "always",
-    h5("1. Course & Race Format"),
-    selectInput("course_slug", "Select Course:", choices = course_choices, selected = "what-yumezi-were-lost", width = "100%"),
-    checkboxInput("is_race", "Mass-Start Race (Pack Drafting)", value = TRUE),
-    
-    hr(),
-    h5("2. Rider Metrics"),
-    layout_columns(
-      col_widths = c(6, 6),
-      numericInput("weight_kg", "Weight (kg):", value = 75, min = 35, max = 150, step = 0.5),
-      numericInput("ftp_watts", "FTP (W):", value = 285, min = 80, max = 600, step = 5)
-    ),
-    textOutput("w_kg_display")
+  # Header Bar
+  div(
+    style = "background-color: #fc6719; color: white; padding: 12px 16px; margin-bottom: 14px; border-radius: 0 0 8px 8px;",
+    h4("Zwift Race Setup Optimizer", style = "margin: 0; font-weight: bold;")
   ),
   
-  # Shared Course Profile Banner
+  # 1 & 2. TOP SECTION: Course & Rider Metrics (Guaranteed at the top on mobile & desktop)
+  layout_columns(
+    col_widths = breakpoints(sm = c(12, 12), md = c(6, 6)),
+    wellPanel(
+      style = "padding: 12px; margin-bottom: 10px;",
+      h5("1. Course & Race Format", style = "margin-top: 0; font-weight: bold;"),
+      selectInput("course_slug", "Select Course:", choices = course_choices, selected = "what-yumezi-were-lost", width = "100%"),
+      checkboxInput("is_race", "Mass-Start Race (Pack Drafting)", value = TRUE)
+    ),
+    wellPanel(
+      style = "padding: 12px; margin-bottom: 10px;",
+      h5("2. Rider Metrics", style = "margin-top: 0; font-weight: bold;"),
+      layout_columns(
+        col_widths = c(6, 6),
+        numericInput("weight_kg", "Weight (kg):", value = 75, min = 35, max = 150, step = 0.5, width = "100%"),
+        numericInput("ftp_watts", "FTP (W):", value = 285, min = 80, max = 600, step = 5, width = "100%")
+      ),
+      textOutput("w_kg_display")
+    )
+  ),
+  
+  # 3. Course Summary Banner
   wellPanel(
     style = "padding: 12px; margin-bottom: 12px;",
     uiOutput("course_summary_ui")
   ),
   
-  # Two-Tab Navigation Panel
+  # 4. Tabs: Head-to-Head & Top 10 Leaderboard
   navset_tab(
     nav_panel(
       title = "Head-to-Head",
       br(),
-      # Stacks vertically (12 cols) on phones, side-by-side (6/6) on tablets/desktops
       layout_columns(
         col_widths = breakpoints(sm = c(12, 12), md = c(6, 6)),
         wellPanel(
           style = "padding: 12px;",
-          h5("Setup A", style = "color: #fc6719; font-weight: bold;"),
+          h5("Setup A", style = "color: #fc6719; font-weight: bold; margin-top: 0;"),
           selectInput("frame_a", "Frame A:", choices = frames$frame_name, selected = "Specialized S-Works Tarmac SL8", width = "100%"),
           sliderInput("stage_a", "Upgrade Stage (0–5):", min = 0, max = 5, value = 5, step = 1, width = "100%"),
           selectInput("wheel_a", "Wheelset A:", choices = wheels_all$wheel_name, selected = "Princeton Wake 6560", width = "100%")
         ),
         wellPanel(
           style = "padding: 12px;",
-          h5("Setup B", style = "font-weight: bold;"),
+          h5("Setup B", style = "font-weight: bold; margin-top: 0;"),
           selectInput("frame_b", "Frame B:", choices = frames$frame_name, selected = "Specialized S-Works Tarmac SL9", width = "100%"),
           sliderInput("stage_b", "Upgrade Stage (0–5):", min = 0, max = 5, value = 3, step = 1, width = "100%"),
           selectInput("wheel_b", "Wheelset B:", choices = wheels_all$wheel_name, selected = "Enve SES 4.5 PRO", width = "100%")
