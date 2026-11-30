@@ -1,6 +1,6 @@
 
-setwd("~/Desktop/R Projects/Zwift Data/Zwift App")
-rm(list = ls())
+#setwd("~/Desktop/R Projects/Zwift Data/Zwift App")
+#rm(list = ls())
 
 library(shiny)
 library(bslib)
