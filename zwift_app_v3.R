@@ -1,6 +1,6 @@
 
 
-setwd("~/Desktop/R Projects/Zwift Data/Zwift App")
+#setwd("~/Desktop/R Projects/Zwift Data/Zwift App")
 
 source("zwift_global_v3.R")
 
