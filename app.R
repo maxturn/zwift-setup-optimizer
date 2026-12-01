@@ -1,4 +1,4 @@
-source("zwift_global_v3.R")
+source("global.R")
 
 course_choices <- setNames(
   courses$slug,
