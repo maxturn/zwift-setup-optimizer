@@ -20,13 +20,11 @@ ui <- page_fluid(
     "))
   ),
   
-  # Header Bar
   div(
     style = "background-color: #fc6719; color: white; padding: 12px 16px; margin-bottom: 14px; border-radius: 0 0 8px 8px;",
     h4("Zwift Race Setup Optimizer", style = "margin: 0; font-weight: bold;")
   ),
   
-  # 1 & 2. TOP SECTION: Course & Rider Metrics (Guaranteed at the top on mobile & desktop)
   layout_columns(
     col_widths = breakpoints(sm = c(12, 12), md = c(6, 6)),
     wellPanel(
@@ -47,13 +45,11 @@ ui <- page_fluid(
     )
   ),
   
-  # 3. Course Summary Banner
   wellPanel(
     style = "padding: 12px; margin-bottom: 12px;",
     uiOutput("course_summary_ui")
   ),
   
-  # 4. Tabs: Head-to-Head & Top 10 Leaderboard
   navset_tab(
     nav_panel(
       title = "Head-to-Head",
@@ -64,14 +60,14 @@ ui <- page_fluid(
           style = "padding: 12px;",
           h5("Setup A", style = "color: #fc6719; font-weight: bold; margin-top: 0;"),
           selectInput("frame_a", "Frame A:", choices = frames$frame_name, selected = "Specialized S-Works Tarmac SL8", width = "100%"),
-          sliderInput("stage_a", "Upgrade Stage (0–5):", min = 0, max = 5, value = 5, step = 1, width = "100%"),
+          sliderInput("stage_a", "Upgrade Stage (0-5):", min = 0, max = 5, value = 5, step = 1, width = "100%"),
           selectInput("wheel_a", "Wheelset A:", choices = wheels_all$wheel_name, selected = "Princeton Wake 6560", width = "100%")
         ),
         wellPanel(
           style = "padding: 12px;",
           h5("Setup B", style = "font-weight: bold; margin-top: 0;"),
           selectInput("frame_b", "Frame B:", choices = frames$frame_name, selected = "Specialized S-Works Tarmac SL9", width = "100%"),
-          sliderInput("stage_b", "Upgrade Stage (0–5):", min = 0, max = 5, value = 3, step = 1, width = "100%"),
+          sliderInput("stage_b", "Upgrade Stage (0-5):", min = 0, max = 5, value = 3, step = 1, width = "100%"),
           selectInput("wheel_b", "Wheelset B:", choices = wheels_all$wheel_name, selected = "Enve SES 4.5 PRO", width = "100%")
         )
       ),
@@ -84,9 +80,10 @@ ui <- page_fluid(
       title = "Top 10 Leaderboard",
       br(),
       layout_columns(
-        col_widths = breakpoints(sm = c(12, 12), md = c(6, 6)),
+        col_widths = breakpoints(sm = c(12, 12), md = c(4, 4, 4)),
         sliderInput("top10_stage", "Evaluate Frames at Stage:", min = 0, max = 5, value = 5, step = 1, width = "100%"),
-        checkboxInput("top10_halo", "Include Halo Bikes (Tron, Project 74, etc.)", value = FALSE)
+        checkboxInput("top10_halo", "Include Halo Bikes (Tron, Project 74)", value = FALSE),
+        checkboxInput("top10_tt", "Include Time Trial (TT) Frames", value = FALSE)
       ),
       div(style = "overflow-x: auto;", tableOutput("top10_table"))
     )
@@ -103,7 +100,12 @@ server <- function(input, output, session) {
   observeEvent(input$frame_a, {
     f_info <- frames %>% filter(frame_name == input$frame_a)
     if (nrow(f_info) == 0) return()
-    valid_wheels <- if (isTRUE(first(f_info$is_halo))) "Integrated Halo Wheelset" else wheels_all %>% filter(wheel_class == first(f_info$frame_type)) %>% pull(wheel_name)
+    valid_wheels <- if (isTRUE(first(f_info$is_halo))) {
+      "Integrated Halo Wheelset"
+    } else {
+      target_class <- if_else(first(f_info$frame_type) == "tt", "road", first(f_info$frame_type))
+      wheels_all %>% filter(wheel_class == target_class) %>% pull(wheel_name)
+    }
     sel <- if (!is.null(input$wheel_a) && input$wheel_a %in% valid_wheels) input$wheel_a else first(valid_wheels)
     updateSelectInput(session, "wheel_a", choices = valid_wheels, selected = sel)
   })
@@ -111,7 +113,12 @@ server <- function(input, output, session) {
   observeEvent(input$frame_b, {
     f_info <- frames %>% filter(frame_name == input$frame_b)
     if (nrow(f_info) == 0) return()
-    valid_wheels <- if (isTRUE(first(f_info$is_halo))) "Integrated Halo Wheelset" else wheels_all %>% filter(wheel_class == first(f_info$frame_type)) %>% pull(wheel_name)
+    valid_wheels <- if (isTRUE(first(f_info$is_halo))) {
+      "Integrated Halo Wheelset"
+    } else {
+      target_class <- if_else(first(f_info$frame_type) == "tt", "road", first(f_info$frame_type))
+      wheels_all %>% filter(wheel_class == target_class) %>% pull(wheel_name)
+    }
     sel <- if (!is.null(input$wheel_b) && input$wheel_b %in% valid_wheels) input$wheel_b else first(valid_wheels)
     updateSelectInput(session, "wheel_b", choices = valid_wheels, selected = sel)
   })
@@ -125,6 +132,7 @@ server <- function(input, output, session) {
     req(input$weight_kg, input$ftp_watts)
     stage_val <- if (is.null(input$top10_stage)) 5 else input$top10_stage
     halo_val  <- if (is.null(input$top10_halo)) FALSE else input$top10_halo
+    tt_val    <- if (is.null(input$top10_tt)) FALSE else input$top10_tt
     
     get_course_top10_setups(
       course_row   = selected_course(),
@@ -132,7 +140,8 @@ server <- function(input, output, session) {
       ftp_watts    = input$ftp_watts,
       is_race      = input$is_race,
       stage_sel    = stage_val,
-      include_halo = halo_val
+      include_halo = halo_val,
+      include_tt   = tt_val
     )
   })
   
